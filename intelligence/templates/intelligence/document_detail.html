@@ -1,0 +1,38 @@
+{% extends '../includes/base.html' %}
+{% load static %}
+{% load crispy_forms_tags %}
+
+{% block breadcrumb %}
+    <li class="breadcrumb-item"><a href="{% url 'dashboard' %}">Dashboard</a></li>
+    <li class="breadcrumb-item"><a href="#">Projects</a></li>
+    <li class="breadcrumb-item"><a href="{% url 'project_detail' project.pk project.slug %}">{{ project.name }}</a></li>
+    <li class="breadcrumb-item active" aria-current="page">{{ document.title }}</li>
+{% endblock breadcrumb %}
+
+{% block content %}
+    <h2>{{ document.title }}</h2>
+    <h3>Metadata</h3>
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Key</th>
+                <th>Value</th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for key, value in metadata.items %}
+            <tr><td>{{ key }}</td><td>{{ value }}</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    <hr />
+    <h3>Content Preview</h3>
+    <div class="document-content">
+
+    </div>
+    <a href="{% url 'project_detail' project.pk project.slug %}" class="btn btn-secondary mt-3">Back to Details</a>
+{% endblock content %}
+
+{% block scripts %}
+    <script src="{% static 'js/main.js' %}"></script>
+{% endblock scripts %}

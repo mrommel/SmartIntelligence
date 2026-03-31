@@ -1,0 +1,203 @@
+{% extends '../includes/base.html' %}
+{% load static %}
+{% load crispy_forms_tags %}
+
+{% block breadcrumb %}
+    <li class="breadcrumb-item"><a href="{% url 'dashboard' %}">Dashboard</a></li>
+    <li class="breadcrumb-item"><a href="#">Projects</a></li>
+    <li class="breadcrumb-item active" aria-current="page">{{ project.name }}</li>
+{% endblock breadcrumb %}
+
+{% block content %}
+    <h2>Project {{ project.name }}</h2>
+    <p>{{ project.description }}</p>
+    <a href="{% url 'project_update' project.pk project.slug %}" class="btn btn-primary">Edit</a>
+    <hr />
+    <h3>Analyze</h3>
+    <!-- Start of loading bar -->
+    <div class="bar" id="query-bar" style="display: none;">
+        <span></span>
+    </div>
+    <!-- End of loading bar -->
+    {% crispy query_form %}
+    <hr />
+    <h3>Knowledge</h3>
+    <p>add list of project knowledge</p>
+    <hr />
+    <h3>Documents</h3>
+    <table class="table">
+    <thead>
+        <tr>
+            <th>Document</th>
+            <th>Type</th>
+            <th>Size</th>
+            <th>Category</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+    <tbody>
+    {% for document in documents %}
+        <tr>
+        <td><a href="{% url 'document_detail' project.pk document.pk %}">{{ document.title }}</a> (Uploaded on {{ document.created_at }})</td>
+        <td>{{ document.file_type }}</td>
+        <td>{{ document.file_size|filesizeformat }}</td>
+        <td>{{ document.document_type }}</td>
+        <td>
+            <span id="span-indexing-{{ document.id }}" style="display: none;">⏳ Indexing...</span>
+            <span id="span-indexed-{{ document.id }}" style="{% if not document.indexed %}display: none;{% endif %}">✅ Indexed</span>
+            <a href="javascript:index_document({{ document.id }});" class="btn btn-info btn-sm" id="btn-index-{{ document.id }}" style="{% if document.indexed %}display: none;{% endif %}">Index</a> |
+            <span id="span-analyzing-{{ document.id }}" style="display: none;">⏳ Analyzing...</span>
+            <a href="javascript:analyze_document({{ document.id }});" class="btn btn-info btn-sm" id="btn-analyze-{{ document.id }}">Analyze</a> |
+            <a href="javascript:delete_document({{ document.id }});" class="btn btn-danger btn-sm" id="btn-delete-{{ document.id }}">Delete</a>
+        </td>
+        </tr>
+    {% empty %}
+        <p>No documents uploaded yet.</p>
+    {% endfor %}
+    </tbody>
+    </table>
+    <a href="{% url 'document_upload' project.pk %}" class="btn btn-secondary mt-3">Upload New Document</a>
+{% endblock content %}
+
+{% block scripts %}
+    <script src="{% static 'js/main.js' %}"></script>
+    <script>
+        function index_document(document_id) {
+            // diable the button to prevent multiple clicks
+            $('#btn-index-' + document_id).hide();
+            $('#span-indexing-' + document_id).show();
+
+            fetch(`/intelligence/document/index`, {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': '{{ csrf_token }}',
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    document_id: document_id,
+                }),
+            })
+                .then((response) => {
+                    if (!response.ok) {
+                        throw new Error('Network response was not ok ' + response.statusText);
+                    }
+                    return response.json();
+                })
+                .then((responseJson) => {
+                    console.log(responseJson);
+                    $('#span-indexing-' + document_id).hide();
+                    $('#span-indexed-' + document_id).show();
+                })
+                .catch((error) => {
+                    console.log(error);
+                    $('#btn-index-' + document_id).show();
+                });
+        }
+
+        function query_project(project_id) {
+            // console.log('query project_id: ' + project_id);
+            const queryInput = document.getElementById('id_query');
+            const query = queryInput.value;
+
+            $('#query-bar').show();
+            $('#queryForm').hide();
+
+            // console.log('query: ' + query);
+
+            fetch(`/intelligence/project/query`, {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': '{{ csrf_token }}',
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    project_id: project_id,
+                    query: query,
+                }),
+            })
+                .then((response) => {
+                    if (!response.ok) {
+                        throw new Error('Network response was not ok ' + response.statusText);
+                    }
+                    return response.json();
+                })
+                .then((responseJson) => {
+                    console.log(responseJson);
+                    // alert('Response: ' + responseJson.answer);
+
+                    $('#query-bar').hide();
+                    $('#queryForm').show();
+                })
+                .catch((error) => {
+                    console.log(error);
+                    $('#query-bar').hide();
+                    $('#queryForm').show();
+                });
+        }
+
+        function analyze_document(document_id) {
+            console.log('analyze document_id: ' + document_id);
+
+            $('#btn-analyze-' + document_id).hide();
+            $('#span-analyzing-' + document_id).show();
+
+            fetch(`/intelligence/document/analyze`, {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': '{{ csrf_token }}',
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    document_id: document_id,
+                }),
+            })
+                .then((response) => {
+                    if (!response.ok) {
+                        throw new Error('Network response was not ok ' + response.statusText);
+                    }
+                    return response.json();
+                })
+                .then((responseJson) => {
+                    console.log(responseJson);
+                    $('#btn-analyze-' + document_id).show();
+                    $('#span-analyzing-' + document_id).hide();
+                })
+                .catch((error) => {
+                    console.error(error);
+                    $('#btn-analyze-' + document_id).show();
+                    $('#span-analyzing-' + document_id).hide();
+                });
+        }
+
+        function delete_document(document_id) {
+            console.log('delete document_id: ' + document_id);
+
+            $('#btn-delete-' + document_id).hide();
+
+            fetch(`/intelligence/document/` + document_id, {
+                method: 'DELETE',
+                headers: {
+                    'X-CSRFToken': '{{ csrf_token }}',
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    document_id: document_id,
+                }),
+            })
+                .then((response) => {
+                    if (!response.ok) {
+                        throw new Error('Network response was not ok ' + response.statusText);
+                    }
+                    return response.json();
+                })
+                .then((responseJson) => {
+                    console.log(responseJson);
+                    $('#btn-delete-' + document_id).show();
+                })
+                .catch((error) => {
+                    console.log(error);
+                    $('#btn-delete-' + document_id).show();
+                });
+        }
+    </script>
+{% endblock scripts %}

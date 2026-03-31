@@ -1,0 +1,21 @@
+{% extends '../includes/base.html' %}
+{% load static %}
+{% load crispy_forms_tags %}
+
+{% block breadcrumb %}
+    <li class="breadcrumb-item active" aria-current="page">Dashboard</li>
+{% endblock breadcrumb %}
+
+{% block content %}
+    <h2>Projects</h2>
+    {% csrf_token %}
+    {% crispy form %}
+    <hr />
+    {% for project in projects %}
+        <a href="/intelligence/project/detail/{{ project.id }}/{{ project.slug }}/">{{ project.name }}</a> |
+    {% endfor %}
+{% endblock content %}
+
+{% block scripts %}
+    <script src="{% static 'js/main.js' %}"></script>
+{% endblock scripts %}

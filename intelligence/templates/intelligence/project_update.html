@@ -1,0 +1,19 @@
+{% extends '../includes/base.html' %}
+{% load static %}
+{% load crispy_forms_tags %}
+
+{% block breadcrumb %}
+    <li class="breadcrumb-item"><a href="{% url 'dashboard' %}">Dashboard</a></li>
+    <li class="breadcrumb-item"><a href="#">Projects</a></li>
+    <li class="breadcrumb-item active" aria-current="page">{{ project.name }}</li>
+{% endblock breadcrumb %}
+
+{% block content %}
+    <h2>Project {{ project.name }}</h2>
+    {% crispy project_form %}
+    <a href="{% url 'project_detail' project.pk project.slug %}" class="btn btn-secondary mt-3">Back to Details</a>
+{% endblock content %}
+
+{% block scripts %}
+    <script src="{% static 'js/main.js' %}"></script>
+{% endblock scripts %}
